@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Shooting Game - honikani</title>
+    <style>
+        body { background: #000; margin: 0; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; font-family: 'Hiragino Kaku Gothic ProN', 'Meiryo', sans-serif; }
+        canvas { border: 2px solid #fff; background: #050505; }
+        /* ここにメッセージの設定があります */
+        #msg { 
+            position: absolute; 
+            color: #00ff00; /* ラップっぽくネオングリーンにしました */
+            font-size: 50px; 
+            font-weight: bold; 
+            display: none; 
+            text-shadow: 0 0 20px #00ff00; 
+            z-index: 10;
+        }
+    </style>
+</head>
+<body>
+    <div id="msg">ヨーチョケラッチョー</div>
+    <canvas id="gameCanvas"></canvas>
+
+<script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const msg = document.getElementById("msg");
+
+    canvas.width = 400;
+    canvas.height = 600;
+
+    let score = 0;
+    let gameOver = false;
+
+    const player = { x: 180, y: 530, w: 40, h: 40, speed: 6 };
+    let bullets = [];
+    let enemies = [];
+    let keys = {};
+
+    document.addEventListener("keydown", (e) => keys[e.key] = true);
+    document.addEventListener("keyup", (e) => keys[e.key] = false);
+
+    function spawnEnemy() {
+        if (!gameOver) {
+            enemies.push({ x: Math.random() * (canvas.width - 30), y: -30, w: 30, h: 30, speed: 2.5 });
+        }
+    }
+    setInterval(spawnEnemy, 800); // 敵の出現を少し早くしました
+
+    function update() {
+        if (gameOver) return;
+
+        if (keys["ArrowLeft"] && player.x > 0) player.x -= player.speed;
+        if (keys["ArrowRight"] && player.x < canvas.width - player.w) player.x += player.speed;
+        
+        // スペースキーで弾発射
+        if (keys[" "]) {
+            if (bullets.length < 7) {
+                bullets.push({ x: player.x + 18, y: player.y, w: 4, h: 10 });
+                keys[" "] = false; // 連射制限
+            }
+        }
+
+        bullets.forEach((b, i) => {
+            b.y -= 8;
+            if (b.y < 0) bullets.splice(i, 1);
+        });
+
+        enemies.forEach((en, i) => {
+            en.y += en.speed;
+            if (en.y > canvas.height) enemies.splice(i, 1);
+
+            if (en.x < player.x + player.w && en.x + en.w > player.x && en.y < player.y + player.h && en.y + en.h > player.y) {
+                score = 0; // 当たったらスコアリセット
+                enemies = [];
+            }
+
+            bullets.forEach((b, bi) => {
+                if (b.x < en.x + en.w && b.x + b.w > en.x && b.y < en.y + en.h && b.y + b.h > en.y) {
+                    enemies.splice(i, 1);
+                    bullets.splice(bi, 1);
+                    score++;
+                }
+            });
+        });
+
+        // 20点獲得でクリア！
+        if (score >= 20) {
+            gameOver = true;
+            msg.style.display = "block";
+        }
+    }
+
+    function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#00d2ff";
+        ctx.fillRect(player.x, player.y, player.w, player.h);
+
+        ctx.fillStyle = "#fff";
+        bullets.forEach(b => ctx.fillRect(b.x, b.y, b.w, b.h));
+
+        ctx.fillStyle = "#ff4b2b";
+        enemies.forEach(en => ctx.fillRect(en.x, en.y, en.w, en.h));
+
+        ctx.fillStyle = "#fff";
+        ctx.font = "20px Arial";
+        ctx.fillText("Score: " + score + " / 20", 10, 30);
+
+        update();
+        requestAnimationFrame(draw);
+    }
+    draw();
+</script>
+</body>
+</html>
